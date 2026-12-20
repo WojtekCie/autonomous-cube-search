@@ -121,9 +121,10 @@ docs/                         architecture, results, guide, original lab report 
 
 ## Credits
 
-**Simulation: [Kamil Młodzikowski](https://github.com/kamilmlodzikowski).** He created
-[arm05_sim](https://github.com/kamilmlodzikowski/arm05_sim), which this project runs in: the apartment world, its map, the
-ArUco cubes and their random placement, and the launch and Nav2 configuration. The Docker image downloads it from his repository.
+**Simulation: [Kamil Młodzikowski](https://github.com/kamilmlodzikowski)**, author of
+[arm05_sim](https://github.com/kamilmlodzikowski/arm05_sim). This project runs in that simulation: the apartment world, its map,
+the ArUco cubes and their random placement, and the launch and Nav2 configuration all come from it. The Docker image downloads it
+from the author's repository.
 
 **Course materials.** This project started as an assignment in a university course on autonomous mobile robots.
 `docker/Dockerfile` and `docker/run_nvidia.sh` are based on its [LabARM](https://github.com/kamilmlodzikowski/LabARM) materials by
