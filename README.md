@@ -14,7 +14,8 @@
 
 <img src="docs/media/hero.webp" width="100%" alt="A TurtleBot3 turns in place, then drives through an apartment. The floor lights up where its camera has looked, and five cubes are labelled as they are found.">
 
-<sub>A recorded simulation run, sped up. The floor lights up where the robot's camera has looked. Green: the camera's current view. Red dots: lidar.</sub>
+<sub>A recorded simulation run, sped up. The floor lights up where the robot's camera has looked. Green: the camera's current view. Red dots: lidar.<br>
+Simulation: <a href="https://github.com/kamilmlodzikowski/arm05_sim">arm05_sim</a> by Kamil Młodzikowski.</sub>
 
 [Full video (MP4, 8 MB)](https://github.com/WojtekCie/autonomous-cube-search/raw/main/docs/media/demo.mp4) · [How it works](docs/architecture.md) · [Results](docs/results.md) · [Run it](docs/running.md)
 
@@ -120,7 +121,16 @@ docs/                         architecture, results, guide, original lab report 
 
 ## Credits
 
-Built on [Nav2](https://nav2.org), [explore_lite](https://github.com/robo-friends/m-explore-ros2) and
-[TurtleBot3](https://github.com/ROBOTIS-GIT/turtlebot3_simulations). The apartment, map and cubes come from
-[arm05_sim](https://github.com/kamilmlodzikowski/arm05_sim) by Kamil Młodzikowski, made for a university course on autonomous mobile robots, where
-this project started.
+**Simulation: [Kamil Młodzikowski](https://github.com/kamilmlodzikowski).** He created
+[arm05_sim](https://github.com/kamilmlodzikowski/arm05_sim), which this project runs in: the apartment world, its map, the
+ArUco cubes and their random placement, and the launch and Nav2 configuration. The Docker image downloads it from his repository.
+
+**Course materials.** This project started as an assignment in a university course on autonomous mobile robots.
+`docker/Dockerfile` and `docker/run_nvidia.sh` are based on its [LabARM](https://github.com/kamilmlodzikowski/LabARM) materials by
+Kamil Młodzikowski and [Michał Nowicki](https://github.com/MichalNowicki/LabARM).
+
+**Open-source packages.** [Nav2](https://nav2.org) plans and drives, [explore_lite](https://github.com/robo-friends/m-explore-ros2)
+picks exploration targets, and the robot model is ROBOTIS's [TurtleBot3](https://github.com/ROBOTIS-GIT/turtlebot3_simulations).
+
+**Written for this project:** the cube detector, the camera coverage map, the search server and client, the error measurements and
+the video tools. The [MIT license](LICENSE) covers this part only, not the work of the authors above.

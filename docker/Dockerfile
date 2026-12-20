@@ -1,3 +1,5 @@
+# Na podstawie Lab05-Problem1/Dockerfile z materialow kursu (Kamil Młodzikowski, Michał Nowicki):
+# https://github.com/kamilmlodzikowski/LabARM
 FROM osrf/ros:jazzy-desktop-full
 
 # SETUP ENVS

@@ -1,6 +1,7 @@
 """Symulacja bez okna Gazebo: serwer renderuje kamere i lidar przez EGL, bez serwera X.
 
 Ten sam swiat, robot, Nav2 + AMCL i losowanie kostek co w `arm05_sim world.launch.py`.
+Symulacja arm05_sim: Kamil Młodzikowski, https://github.com/kamilmlodzikowski/arm05_sim
 Przydatne na komputerze bez karty NVIDIA, przez ssh i do nagrywania przebiegow:
     ros2 launch cube_search simulation_headless.launch.py aruco_seed:=7
 """

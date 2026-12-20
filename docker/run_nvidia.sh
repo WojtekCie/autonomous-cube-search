@@ -1,3 +1,5 @@
+# Na podstawie Lab05-Problem1/arm_05_run_gpu_nvidia.sh z materialow kursu (Kamil Młodzikowski, Michał Nowicki):
+# https://github.com/kamilmlodzikowski/LabARM
 xhost +local:root
 
 # BUILD THE IMAGE
