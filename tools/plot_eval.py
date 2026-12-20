@@ -4,7 +4,7 @@
 (calkowity vs sama percepcja).
 
 Uzycie:  python3 tools/plot_eval.py <katalog z pose_errors.csv i detections.csv> <wyjscie bez rozszerzenia>
-Wynik:   <wyjscie>.pdf (do LaTeX), <wyjscie>.png (300 dpi) + statystyki na stdout.
+Wynik:   <wyjscie>_light.svg i <wyjscie>_dark.svg (motywy GitHuba) + statystyki na stdout.
 """
 import csv
 import sys
@@ -15,10 +15,14 @@ import numpy as np
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 
-# paleta referencyjna (sloty 1-3, zwalidowane dla wszystkich par), tekst w odcieniach szarosci
-C_ODOM, C_AMCL, C_PERC = '#2a78d6', '#eb6834', '#1baf7a'
 FALSE_ID_ERR = 1.0  # [m]
-INK, INK2, GRID = '#0b0b0b', '#52514e', '#e4e3df'
+# trzy kolory serii rozroznialne takze przy daltonizmie, osobno dobrane do jasnego i ciemnego tla
+THEMES = {
+    'light': dict(odom='#257de0', amcl='#f47230', perc='#00b894', ink='#1f2328', ink2='#59636e',
+                  grid='#e4e7eb', surface='#ffffff'),
+    'dark': dict(odom='#338ced', amcl='#e76624', perc='#00a888', ink='#f0f6fc', ink2='#9198a1',
+                 grid='#2a313a', surface='#0d1117'),
+}
 
 
 def load(path):
@@ -32,17 +36,30 @@ def stats(name, v, unit=100.0, suffix='cm'):
           f'RMS {unit * np.sqrt(np.mean(v ** 2)):6.1f}  maks {unit * v.max():6.1f} {suffix}')
 
 
-def style(ax):
-    ax.grid(True, color=GRID, linewidth=0.6)
+def setup():
+    plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 7.5, 'svg.hashsalt': 'eval',
+                         'savefig.transparent': True})
+
+
+def save(fig, out, theme):
+    path = f'{out}_{theme}.svg'
+    fig.savefig(path, dpi=200, metadata={'Date': None})
+    plt.close(fig)
+    print(f'zapisano {path}')
+
+
+def style(ax, c):
+    ax.set_facecolor('none')
+    ax.grid(True, color=c['grid'], linewidth=0.6)
     ax.set_axisbelow(True)
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
     for side in ('left', 'bottom'):
-        ax.spines[side].set_color(INK2)
+        ax.spines[side].set_color(c['ink2'])
         ax.spines[side].set_linewidth(0.6)
-    ax.tick_params(colors=INK2, labelsize=7, width=0.6, length=2.5)
-    ax.xaxis.label.set_color(INK)
-    ax.yaxis.label.set_color(INK)
+    ax.tick_params(colors=c['ink2'], labelsize=7, width=0.6, length=2.5)
+    ax.xaxis.label.set_color(c['ink'])
+    ax.yaxis.label.set_color(c['ink'])
 
 
 def binned_median(x, y, edges, min_n=10):
@@ -53,6 +70,50 @@ def binned_median(x, y, edges, min_n=10):
             xc.append(0.5 * (lo + hi))
             med.append(np.median(y[m]))
     return np.array(xc), np.array(med)
+
+
+def draw(pe, de, n_false, c):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.5, 2.7),
+                                   gridspec_kw={'width_ratios': [1.35, 1]})
+    # (a) blad polozenia robota w czasie
+    t = pe['t']
+    ax1.plot(t, 100 * pe['err_odom'], color=c['odom'], linewidth=1.5,
+             label=f'wheel odometry only (mean {100 * pe["err_odom"].mean():.0f} cm)')
+    ax1.plot(t, 100 * pe['err_amcl'], color=c['amcl'], linewidth=1.5,
+             label=f'with AMCL correction (mean {100 * pe["err_amcl"].mean():.0f} cm)')
+    ax1.set_xlabel('simulated time [s]')
+    ax1.set_ylabel('robot position error [cm]')
+    ax1.set_title('Where the robot thinks it is', fontsize=8.5, color=c['ink'], loc='left')
+    ax1.set_xlim(0, t[-1])
+    ax1.set_ylim(0, 1.25 * 100 * max(pe['err_odom'].max(), pe['err_amcl'].max()))
+    style(ax1, c)
+    ax1.legend(frameon=False, fontsize=7, loc='upper left', labelcolor=c['ink'])
+    # (b) blad detekcji vs odleglosc
+    if de:
+        d = de['distance']
+        edges = np.arange(0.0, np.ceil(d.max()) + 0.5, 0.5)
+        for key, color, label in (('err_total', c['amcl'], 'as reported by the robot'),
+                                  ('err_percep', c['perc'], 'camera alone (true robot pose)')):
+            ax2.scatter(d, 100 * de[key], s=6, color=color, alpha=0.25, linewidths=0,
+                        rasterized=True)
+            x, m = binned_median(d, 100 * de[key], edges)
+            ax2.plot(x, m, color=color, linewidth=1.6, marker='o', markersize=3,
+                     label=f'{label}, median')
+        ax2.axvline(4.5, ymax=0.78, color=c['ink2'], linewidth=0.8, linestyle=(0, (3, 2)))
+        ax2.text(4.6, 0.02, 'farther detections\nare ignored', transform=ax2.get_xaxis_transform(),
+                 fontsize=6.3, color=c['ink2'], va='bottom',
+                 bbox=dict(facecolor=c['surface'], edgecolor='none', pad=0.8, alpha=0.85))
+        ax2.set_xlim(0, None)
+        ax2.set_ylim(0, 1.3 * 100 * max(de['err_total'].max(), de['err_percep'].max()))
+    ax2.set_xlabel('distance from camera to marker [m]')
+    ax2.set_ylabel('cube position error [cm]')
+    ax2.set_title('Error of single detections', fontsize=8.5, color=c['ink'], loc='left')
+    style(ax2, c)
+    ax2.legend(frameon=False, fontsize=7, loc='upper left', labelcolor=c['ink'])
+    if n_false:
+        print(f'na wykresie pominieto {n_false} falszywych identyfikacji')
+    fig.tight_layout(pad=0.4, w_pad=1.2)
+    return fig
 
 
 def main():
@@ -88,52 +149,9 @@ def main():
                       f'{100 * np.median(de["err_radial"][m]):+6.1f} cm, calkowity med '
                       f'{100 * np.median(de["err_total"][m]):5.1f} cm')
 
-    plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 7.5})
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.5, 2.6),
-                                   gridspec_kw={'width_ratios': [1.35, 1]})
-    # (a) blad polozenia robota w czasie
-    t = pe['t']
-    ax1.plot(t, 100 * pe['err_odom'], color=C_ODOM, linewidth=1.4,
-             label=f'sama /odom (śr. {100 * pe["err_odom"].mean():.0f} cm)')
-    ax1.plot(t, 100 * pe['err_amcl'], color=C_AMCL, linewidth=1.4,
-             label=f'/odom + korekta AMCL (śr. {100 * pe["err_amcl"].mean():.0f} cm)')
-    ax1.set_xlabel('czas symulacji [s]')
-    ax1.set_ylabel('błąd położenia robota [cm]')
-    ax1.set_title('a) Lokalizacja względem pozy z Gazebo', fontsize=8, color=INK, loc='left')
-    ax1.set_xlim(0, t[-1])
-    ax1.set_ylim(0, None)
-    style(ax1)
-    ax1.legend(frameon=False, fontsize=7, loc='upper left', labelcolor=INK)
-    # (b) blad detekcji vs odleglosc
-    if de:
-        d = de['distance']
-        ax2.scatter(d, 100 * de['err_total'], s=6, color=C_AMCL, alpha=0.25, linewidths=0)
-        ax2.scatter(d, 100 * de['err_percep'], s=6, color=C_PERC, alpha=0.25, linewidths=0)
-        edges = np.arange(0.0, np.ceil(d.max()) + 0.5, 0.5)
-        x, m = binned_median(d, 100 * de['err_total'], edges)
-        ax2.plot(x, m, color=C_AMCL, linewidth=1.6, marker='o', markersize=3,
-                 label='całkowity (poza z AMCL)')
-        x, m = binned_median(d, 100 * de['err_percep'], edges)
-        ax2.plot(x, m, color=C_PERC, linewidth=1.6, marker='o', markersize=3,
-                 label='sama percepcja (prawdziwa poza)')
-        ax2.axvline(4.5, color=INK2, linewidth=0.8, linestyle=(0, (3, 2)))
-        ax2.text(4.6, 0.04, 'bramka fuzji 4.5 m', transform=ax2.get_xaxis_transform(),
-                 fontsize=6.3, color=INK2, va='bottom',
-                 bbox=dict(facecolor='white', edgecolor='none', pad=0.8, alpha=0.85))
-        if n_false:
-            ax2.text(0.03, 0.78, f'pominięto {n_false} fałszywych identyfikacji (błąd > 1 m)',
-                     transform=ax2.transAxes, fontsize=6.3, color=INK2, ha='left', va='top')
-        ax2.set_xlim(0, None)
-        ax2.set_ylim(0, None)
-    ax2.set_xlabel('odległość kamera–marker [m]')
-    ax2.set_ylabel('błąd pozycji kostki [cm]')
-    ax2.set_title('b) Pojedyncze detekcje (punkty) i mediany', fontsize=8, color=INK, loc='left')
-    style(ax2)
-    ax2.legend(frameon=False, fontsize=7, loc='upper left', labelcolor=INK)
-    fig.tight_layout(pad=0.4, w_pad=1.2)
-    fig.savefig(f'{out}.pdf')
-    fig.savefig(f'{out}.png', dpi=300)
-    print(f'zapisano {out}.pdf, {out}.png')
+    setup()
+    for theme, colors in THEMES.items():
+        save(draw(pe, de, n_false, colors), out, theme)
 
 
 if __name__ == '__main__':
