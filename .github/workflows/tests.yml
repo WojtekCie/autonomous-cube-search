@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-numpy python3-opencv python3-pytest python3-scipy python3-yaml
+      - name: Build the ROS 2 packages
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths src
+      - name: Unit tests
+        run: |
+          source install/setup.bash
+          cd src/cube_search
+          python3 -m pytest -q test

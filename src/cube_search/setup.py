@@ -19,8 +19,8 @@ setup(
     zip_safe=True,
     maintainer='Wojciech',
     maintainer_email='wojtekemcie@gmail.com',
-    description='Autonomiczne wyszukiwanie kostek ArUco (Lab 05 ARM): detekcja, mapa pokrycia '
-                'kamery, explore_lite, akcja /search_cubes.',
+    description='Autonomous search for ArUco cubes: marker detection, camera coverage map, '
+                'frontier exploration with explore_lite, /search_cubes action.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={

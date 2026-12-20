@@ -3,7 +3,7 @@
 <package format="3">
   <name>cube_search_interfaces</name>
   <version>0.1.0</version>
-  <description>Akcja i wiadomosci dla zadania wyszukiwania kostek ArUco (Lab 05 ARM).</description>
+  <description>Action and messages for the autonomous ArUco cube search.</description>
   <maintainer email="wojtekemcie@gmail.com">Wojciech</maintainer>
   <license>MIT</license>
 

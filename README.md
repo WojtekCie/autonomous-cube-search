@@ -1,94 +1,126 @@
-# Lab 05 – Robot poszukujący (`cube_search`)
+<div align="center">
 
-TurtleBot3 waffle w symulacji `arm_house` (ROS 2 Jazzy, Gazebo, Nav2 + AMCL) **autonomicznie przeszukuje znane
-mieszkanie i znajduje 5 kostek z tagami ArUco**. Wynikiem akcji `/search_cubes` są ID kostek i ich pozycje w ramce `map`.
+# Autonomous cube search with a TurtleBot3
 
-Kostki są za niskie dla lidaru, więc widać je tylko kamerą. Dlatego eksploracja kończy się wtedy, gdy **kamera
-(stożek 45°, 3.5 m) obejrzała wymagany procent wolnej przestrzeni**, a nie wtedy, gdy mapa lidaru jest kompletna.
+**The robot knows the map, but not where the cubes are. It keeps driving until its camera has seen enough of the floor to find them all.**
 
-Raport (1 strona A4): [`raport/raport.pdf`](raport/raport.pdf), źródła: `raport/raport.html` i `raport/raport.tex`.
+[![tests](https://github.com/WojtekCie/autonomous-cube-search/actions/workflows/tests.yml/badge.svg)](https://github.com/WojtekCie/autonomous-cube-search/actions/workflows/tests.yml)
+![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros&logoColor=white)
+![Gazebo Harmonic](https://img.shields.io/badge/Gazebo-Harmonic-F58113)
+![Nav2](https://img.shields.io/badge/Nav2-navigation-2E7D6B)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-ArUco-5C3EE8?logo=opencv&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-555)](LICENSE)
 
-## Uruchomienie
+<img src="docs/media/hero.webp" width="100%" alt="A TurtleBot3 turns in place, then drives through an apartment. The floor lights up where its camera has looked, and five cubes are labelled as they are found.">
 
-Wymagania: Docker oraz obraz z [Dockerfile](Dockerfile) (ROS 2 Jazzy, Nav2, TurtleBot3, `arm05_sim`).
+<sub>A recorded simulation run, sped up. The floor lights up where the robot's camera has looked. Green: the camera's current view. Red dots: lidar.</sub>
+
+[Full video](docs/media/demo.mp4) · [How it works](docs/architecture.md) · [Results](docs/results.md) · [Run it](docs/running.md)
+
+</div>
+
+Five 9 cm cubes with ArUco markers are placed at random in a simulated 25 × 14 m apartment. The robot has to find them on its own and
+report the ID and position of each one.
+
+The cubes are lower than the lidar's scanning plane, so **the lidar never sees them**. The usual way to explore, driving until the lidar map is complete,
+would miss them. This project explores until the *camera* has covered the floor.
+
+| Cubes found | Mean position error | Time per search | Floor seen |
+|:---:|:---:|:---:|:---:|
+| **5 of 5** in each of the 4 recorded runs | **12–18 cm** | **5.6–8.2 min** simulated | **80–95%** |
+
+## How it works
+
+```mermaid
+flowchart LR
+    cam([Camera]) --> det[aruco_detector]
+    loc([Odometry + AMCL]) --> det
+    det -- "cube positions,<br>camera pose" --> srv[cube_search_server]
+    srv -- "coverage map:<br>not seen = unknown" --> exp[explore_lite]
+    exp -- next target --> nav[Nav2]
+    nav --> robot([Robot])
+    srv -- 360° turns --> robot
+    srv -- "IDs + positions" --> res([Search result])
+
+    classDef own fill:#1b8070,stroke:#1b8070,color:#ffffff
+    class det,srv own
+```
+
+<sub>Green: nodes written for this project.</sub>
+
+1. **Track what the camera has seen.** Rays cast through the map mark every patch of floor inside the camera's view, up to 3.5 m away and
+   not hidden behind a wall.
+2. **Turn that into exploration.** Unseen floor is published as *unknown* space. explore_lite, an off-the-shelf frontier explorer, then
+   drives the robot toward it through Nav2, with no changes to its code.
+3. **Look around.** The robot makes a full turn at the start and again at targets it reaches.
+4. **Locate the cubes.** Each marker's pose comes from `solvePnP` and is moved to the map frame using the robot's pose at the moment the image was taken.
+5. **Combine detections.** A cube counts as found after at least 3 consistent detections, which filters out misread markers.
+
+The search runs as a ROS 2 action, `/search_cubes`, with live progress, cancelling and several stop conditions.
+
+## Results
+
+Each run compares the reported cube positions with the true ones from Gazebo.
+
+| Run | Stopped because | Found | Simulated time | Floor seen | Error: mean / max |
+|---|---|:---:|:---:|:---:|:---:|
+| [1](results/1_five_cubes/action.log) | all 5 cubes found | 5/5 | 335 s | 80.6% | 12.0 / 21.2 cm |
+| [2](results/2_stalled/action.log) | stuck at a wall, no progress for 120 s | 5/5 | 388 s | 80.0% | 18.1 / 51.0 cm |
+| [3](results/3_full_coverage/action.log) | 95% of the floor seen | 5/5 | 494 s | 95.0% | 12.1 / 23.6 cm |
+| [4](results/4_demo/action.log) (in the video) | all 5 cubes found | 5/5 | 420 s | 87.8% | 11.6 / 27.9 cm |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/errors_dark.svg">
+  <img src="docs/media/errors_light.svg" width="100%" alt="Left: robot position error over time, with odometry only and with AMCL. Right: cube position error against distance from the camera.">
+</picture>
+
+<sub>Run 3, measured against the robot's true pose in Gazebo.</sub>
+
+- **Most of the close-range error comes from localization.** Within 2 m the camera alone is off by 1.6 cm (median), but the reported position by 8.7 cm.
+- **AMCL matters.** It cuts the robot's mean position error from 25 cm to 10 cm.
+- **Distance hurts.** Beyond 3 m the marker covers few pixels and the distance estimate gets worse.
+
+**Limits.** This was tested only in simulation, in one apartment. The robot can get stuck near walls, as in run 2, and has no recovery beyond what Nav2 offers.
+The next steps would be triangulating cubes from several views and driving closer to check each one. [More in the results](docs/results.md).
+
+## Run it
+
+You need Linux and Docker. The simulation runs without a display, on an NVIDIA, Intel or AMD GPU.
 
 ```bash
-# host: zbudowanie obrazu i start kontenera ARM_05 (jednorazowo)
-bash arm_05_build.sh
-bash arm_05_run_gpu_nvidia.sh
+git clone https://github.com/WojtekCie/autonomous-cube-search.git
+cd autonomous-cube-search
 
-# host: skopiowanie pakietów do kontenera, colcon build i testy jednostkowe
-./deploy.sh --test
+docker/build.sh           # ROS 2 Jazzy, Gazebo, Nav2, TurtleBot3
+docker/run_headless.sh    # starts the container
+./deploy.sh --test        # builds the packages and runs the unit tests
 ```
 
-W kontenerze każdy terminal otwieramy przez `docker exec -it ARM_05 bash`, a następnie `export ROS_DOMAIN_ID=67`:
+Then, in three terminals opened with `docker exec -it ARM_05 bash`:
 
 ```bash
-ros2 launch arm05_sim world.launch.py           # 1: symulacja + Nav2 + AMCL
-ros2 launch cube_search cube_search.launch.py   # 2: aruco_detector + search_server + explore_lite
-ros2 run cube_search search_client              # 3: start; --expected 0 = szukaj do 95% pokrycia
+ros2 launch cube_search simulation_headless.launch.py aruco_seed:=16
+ros2 launch cube_search cube_search.launch.py
+ros2 run cube_search search_client
 ```
 
-Zamiast klienta można wysłać cel bezpośrednio:
-`ros2 action send_goal /search_cubes cube_search_interfaces/action/SearchCubes "{expected_cubes: 5}" --feedback`.
-Topiki do podglądu w RViz: `/cube_search/coverage_map` (Map), `/cube_search/cubes` (MarkerArray) i `/cube_search/debug_image`.
+[docs/running.md](docs/running.md) covers the Gazebo window, client options, error measurement and making the video.
 
-Ewaluację względem Gazebo uruchamia `ros2 launch cube_search evaluation.launch.py`, a wykresy:
-`python3 tools/plot_eval.py <katalog_csv> <wyjście>` oraz `python3 tools/plot_cube_error.py <katalog_csv> <wyjście>`.
-
-## Jak to działa
+## Repository
 
 ```
-/camera/image_raw ─► aruco_detector ──/cube_search/detections──► cube_search_server ◄── goal: /search_cubes
-/odom, TF (AMCL)  ─┘   (ArUco + solvePnP)                         │  mapa pokrycia kamery
-                                                                  ├─/cube_search/coverage_map─► explore_lite ─► Nav2 ─► /cmd_vel
-                                                                  └─ obroty 360° ───────────────────────────────────► /cmd_vel
+src/cube_search/              detector, coverage map, search server, client, launch files, tests
+src/cube_search_interfaces/   SearchCubes action and messages
+docker/                       image and container scripts
+results/                      logs and measurements of the four runs
+tools/                        charts and the demo video
+docs/                         architecture, results, guide, original lab report (in Polish)
 ```
 
-Pozycja kostki = `T_map_odom (AMCL) · T_odom_base (/odom na stemplu obrazu) · T_base_cam (tf_static) · T_cam_marker (solvePnP)`,
-następnie przesunięcie o 4.5 cm w głąb kostki.
+## Credits
 
-### Autorskie node'y (pakiet `cube_search`)
-
-| Node | Rola |
-|---|---|
-| `aruco_detector` | Wykrywa markery (`DICT_ARUCO_ORIGINAL`, bok 7.01 cm) z częstotliwością ok. 5 Hz. Liczy pozę markera przez `solvePnP` (IPPE_SQUARE) i sprawdza błąd reprojekcji. Pozycję środka kostki przelicza do ramki `map`. Publikuje `/cube_search/detections`. |
-| `search_server` | Serwer akcji `/search_cubes`. Prowadzi mapę pokrycia kamery (ray casting po mapie) i przekazuje ją do explore_lite jako „nieznane = niewidziane kamerą”. Na starcie wykonuje obrót 360°. Łączy obserwacje każdej kostki (mediana, odrzucanie odstających, potwierdzenie po ≥ 3 obserwacjach). Kończy pracę po znalezieniu N kostek, po osiągnięciu pokrycia lub po przekroczeniu limitu czasu. Feedback: stan, pokrycie i znalezione ID. |
-| `search_client` | Wysyła cel akcji i wypisuje tabelę wyników z błędem względem pozycji kostek z Gazebo. |
-| `pose_error_logger` | Narzędzie ewaluacyjne. Porównuje lokalizację (`/odom` oraz `/odom` + AMCL) i każdą detekcję z pozami z Gazebo, wyniki zapisuje do CSV. |
-
-Interfejsy (pakiet `cube_search_interfaces`): akcja `SearchCubes` (goal: `expected_cubes`, `coverage_goal`, `timeout`)
-oraz wiadomości `Cube`, `CubeDetection` i `CubeDetectionArray`. Eksploracja korzysta z gotowego
-[m-explore-ros2](https://github.com/robo-friends/m-explore-ros2) (explore_lite). `deploy.sh` pobiera go automatycznie.
-
-
-
-## Wyniki (symulacja)
-
-| Przebieg | Kryterium stopu | Znalezione | Czas (sym.) | Pokrycie | Błąd pozycji kostek: śr. / maks. |
-|---|---|---|---|---|---|
-| [`przebieg_expected5.log`](raport/logi/przebieg_expected5.log) | 5 kostek | 5/5 | 335 s | 80.6 % | 12.0 / 21.2 cm |
-| [`pomiar/wynik_akcji.log`](raport/logi/pomiar/wynik_akcji.log) | 95 % pokrycia | 5/5 | 494 s | 95.0 % | 12.1 / 23.6 cm |
-
-W drugim przebiegu fałszywe ID (5 i 1023) zostały odrzucone przez fuzję.
-
-![Błąd lokalizacji w czasie i błąd detekcji w funkcji odległości](raport/wykres_bledow.png)
-
-Wnioski z pomiaru względem pozy z Gazebo (514 s):
-- **Lokalizacja:** sama odometria daje średni błąd 24.7 cm (maks. 49.5 cm), który rośnie z czasem. Z korektą AMCL
-  średni błąd spada do 9.5 cm (maks. 29.9 cm).
-- **Detekcja:** z bliska (< 2 m) sama kamera myli się o ok. 2 cm, a większość błędu kostki pochodzi z lokalizacji
-  robota. Powyżej 3 m rośnie błąd odległości z `solvePnP` (mediana 15–26 cm), bo marker zajmuje w obrazie zbyt mało pikseli.
-- **Kierunki poprawy:** mniejsze okno doprecyzowania narożników, bramka fuzji ok. 3 m oraz triangulacja kostki
-  z wielu klatek. Szczegóły są w raporcie.
-
-## Struktura
-
-```
-src/cube_search/              node'y, launch, config/params.yaml, testy (pytest)
-src/cube_search_interfaces/   akcja i wiadomości
-tools/                        wykresy z ewaluacji
-raport/                       raport (HTML/LaTeX/PDF), wykresy, logi z przebiegów
-deploy.sh                     kopiowanie do kontenera + build (+ testy)
-Dockerfile, arm_05_*.sh       obraz i kontener ARM_05
-```
+Built on [Nav2](https://nav2.org), [explore_lite](https://github.com/robo-friends/m-explore-ros2) and
+[TurtleBot3](https://github.com/ROBOTIS-GIT/turtlebot3_simulations). The apartment, map and cubes come from
+[arm05_sim](https://github.com/kamilmlodzikowski/arm05_sim) by Kamil Młodzikowski, made for a university course on autonomous mobile robots, where
+this project started.
