@@ -39,9 +39,11 @@ flowchart LR
     srv --> exp["<b>explore_lite</b><br>picks unseen floor"]
     exp --> nav["<b>Nav2</b><br>drives there"]
     nav -. new view .-> cam
+    nav ~~~ pad["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
 
     classDef own fill:#1b8070,stroke:#1b8070,color:#ffffff
     class det,srv own
+    style pad fill:none,stroke:none
 ```
 
 <sub>Green: nodes written for this project.</sub>
