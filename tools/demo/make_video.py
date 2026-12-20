@@ -424,7 +424,7 @@ def main():
     parser.add_argument('--webp')
     parser.add_argument('--webp-width', type=int, default=1200)
     parser.add_argument('--webp-fps', type=int, default=20)
-    parser.add_argument('--quality', type=int, default=70)
+    parser.add_argument('--quality', type=int, default=60)
     parser.add_argument('--still', nargs=2, action='append', default=[], metavar=('N', 'PLIK'))
     args = parser.parse_args()
 
@@ -448,7 +448,7 @@ def main():
                     '-movflags', '+faststart', args.mp4]
     if args.webp:
         outputs += ['-vf', f'fps={args.webp_fps},scale={args.webp_width}:-2:flags=lanczos',
-                    '-c:v', 'libwebp_anim', '-quality', str(args.quality),
+                    '-c:v', 'libwebp', '-quality', str(args.quality),
                     '-compression_level', '6', '-loop', '0', args.webp]
     encoder = subprocess.Popen(ffmpeg + raw + outputs, stdin=subprocess.PIPE)
     cv2.setNumThreads(1)

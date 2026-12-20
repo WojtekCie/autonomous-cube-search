@@ -3015,15 +3015,15 @@ L 528.513051 166.838242
    </g>
    <g id="text_34">
     <g id="patch_8">
-     <path d="M 428.394051 164.644477 
-L 486.667082 164.644477 
-L 486.667082 147.883032 
-L 428.394051 147.883032 
+     <path d="M 429.439755 63.716855 
+L 487.712786 63.716855 
+L 487.712786 46.95541 
+L 429.439755 46.95541 
 z
 " style="fill: #0d1117; opacity: 0.85"/>
     </g>
     <!-- farther detections -->
-    <g style="fill: #9198a1" transform="translate(429.213051 154.119663) scale(0.063 -0.063)">
+    <g style="fill: #9198a1" transform="translate(430.258755 53.192041) scale(0.063 -0.063)">
      <use xlink:href="#DejaVuSans-49"/>
      <use xlink:href="#DejaVuSans-44" transform="translate(35.203125 0)"/>
      <use xlink:href="#DejaVuSans-55" transform="translate(96.484375 0)"/>
@@ -3044,7 +3044,7 @@ z
      <use xlink:href="#DejaVuSans-56" transform="translate(846.875 0)"/>
     </g>
     <!-- are ignored -->
-    <g style="fill: #9198a1" transform="translate(429.213051 161.681386) scale(0.063 -0.063)">
+    <g style="fill: #9198a1" transform="translate(430.258755 60.753763) scale(0.063 -0.063)">
      <defs>
       <path id="DejaVuSans-4a" d="M 2906 1791 
 Q 2906 2416 2648 2759 

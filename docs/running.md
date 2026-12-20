@@ -1,7 +1,8 @@
 # Running it
 
 You need Linux and Docker. A GPU makes the simulated camera much faster: NVIDIA (with the
-[container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)), Intel or AMD.
+[container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)) or Intel.
+AMD should work through the same Mesa path as Intel, but is untested.
 
 ## 1. Image and container
 

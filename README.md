@@ -16,7 +16,7 @@
 
 <sub>A recorded simulation run, sped up. The floor lights up where the robot's camera has looked. Green: the camera's current view. Red dots: lidar.</sub>
 
-[Full video](docs/media/demo.mp4) · [How it works](docs/architecture.md) · [Results](docs/results.md) · [Run it](docs/running.md)
+[Full video (MP4, 8 MB)](https://github.com/WojtekCie/autonomous-cube-search/raw/main/docs/media/demo.mp4) · [How it works](docs/architecture.md) · [Results](docs/results.md) · [Run it](docs/running.md)
 
 </div>
 
@@ -34,14 +34,11 @@ would miss them. This project explores until the *camera* has covered the floor.
 
 ```mermaid
 flowchart LR
-    cam([Camera]) --> det[aruco_detector]
-    loc([Odometry + AMCL]) --> det
-    det -- "cube positions,<br>camera pose" --> srv[cube_search_server]
-    srv -- "coverage map:<br>not seen = unknown" --> exp[explore_lite]
-    exp -- next target --> nav[Nav2]
-    nav --> robot([Robot])
-    srv -- 360° turns --> robot
-    srv -- "IDs + positions" --> res([Search result])
+    cam(["Camera image,<br>robot pose"]) --> det["<b>aruco_detector</b><br>finds markers"]
+    det --> srv["<b>cube_search_server</b><br>tracks seen floor<br>and cubes"]
+    srv --> exp["<b>explore_lite</b><br>picks unseen floor"]
+    exp --> nav["<b>Nav2</b><br>drives there"]
+    nav -. new view .-> cam
 
     classDef own fill:#1b8070,stroke:#1b8070,color:#ffffff
     class det,srv own
@@ -86,7 +83,7 @@ The next steps would be triangulating cubes from several views and driving close
 
 ## Run it
 
-You need Linux and Docker. The simulation runs without a display, on an NVIDIA, Intel or AMD GPU.
+You need Linux and Docker. The simulation runs without a display, on an NVIDIA or Intel GPU. AMD should work too, but is untested.
 
 ```bash
 git clone https://github.com/WojtekCie/autonomous-cube-search.git
@@ -110,7 +107,7 @@ ros2 run cube_search search_client
 ## Repository
 
 ```
-src/cube_search/              detector, coverage map, search server, client, launch files, tests
+src/cube_search/              ROS 2 nodes, launch files, unit tests
 src/cube_search_interfaces/   SearchCubes action and messages
 docker/                       image and container scripts
 results/                      logs and measurements of the four runs

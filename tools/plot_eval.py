@@ -100,7 +100,7 @@ def draw(pe, de, n_false, c):
             ax2.plot(x, m, color=color, linewidth=1.6, marker='o', markersize=3,
                      label=f'{label}, median')
         ax2.axvline(4.5, ymax=0.78, color=c['ink2'], linewidth=0.8, linestyle=(0, (3, 2)))
-        ax2.text(4.6, 0.02, 'farther detections\nare ignored', transform=ax2.get_xaxis_transform(),
+        ax2.text(4.65, 0.69, 'farther detections\nare ignored', transform=ax2.get_xaxis_transform(),
                  fontsize=6.3, color=c['ink2'], va='bottom',
                  bbox=dict(facecolor=c['surface'], edgecolor='none', pad=0.8, alpha=0.85))
         ax2.set_xlim(0, None)
