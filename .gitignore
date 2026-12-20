@@ -11,7 +11,7 @@ log/
 # LaTeX
 *.aux
 *.log
-!raport/logi/**/*.log
+!results/**/*.log
 *.out
 *.fls
 *.fdb_latexmk
@@ -22,7 +22,3 @@ log/
 .idea/
 *.swp
 .DS_Store
-
-# pliki robocze
-*.sh.1
-raport/plik.txt

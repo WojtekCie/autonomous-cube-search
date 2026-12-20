@@ -40,6 +40,11 @@ RUN chmod +x ./arm05_sim/scripts_arm05/spawn_aruco.py
 WORKDIR /arm_ws
 RUN /bin/bash -c '. /opt/ros/jazzy/setup.bash; colcon build --symlink-install'
 
+# EGL ON NVIDIA: without this entry headless Gazebo falls back to software rendering
+# (the container toolkit does not always add it; ignored when there is no NVIDIA driver)
+RUN echo '{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}' \
+    > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
 # FILL BASHRC
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> ~/.bashrc
 RUN echo "source /arm_ws/install/setup.bash" >> ~/.bashrc
